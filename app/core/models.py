@@ -51,3 +51,4 @@ class Comments(Base):
     text:Mapped[str | None] = mapped_column(String(2000))
     created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)
 
+        

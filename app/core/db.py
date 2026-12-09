@@ -6,6 +6,7 @@ def make_engine(url: str = "sqlite:///planner.db"):
     return create_engine(url)
 
 def init_db(engine) -> None:
+    from app.modules.todo import models as _todo_models
     Base.metadata.create_all(engine)
 
 def make_session_factory(engine):
