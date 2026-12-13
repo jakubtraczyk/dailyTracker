@@ -3,11 +3,18 @@ from sqlalchemy.orm import Session
 
 from app.core.permissions import can_access
 from .models import Task
+from app.core.comments import add_comment, list_comments
 
 MODULE = "todo"
 
-class PermissionDenied(Exception):
+class PermissionDenied(PermissionError):
     pass
+
+def _get_task(s:Session, task_id:int) -> Task:
+    task = s.get(Task, task_id)
+    if task is None:
+        raise ValueError("Nie ma takiego zadania")
+    return task
 
 def add_task(s: Session, user_id:int, date:str, title:str, 
              time_from:str | None = None, time_to:str | None = None,
@@ -48,3 +55,18 @@ def list_tasks(s:Session, viewer_id:int, owner_id:int, date:str) -> list[Task]:
     return list(s.scalars(Select(Task).where(Task.user_id == owner_id,
                                             Task.date == date).order_by(
                                                 Task.time_from.is_(None), Task.time_from, Task.id)))
+
+def add_task_comment(s:Session, author_id:int, task_id:int, text:str):
+    task = _get_task(s, task_id)
+    return add_comment(s, author_id, task.user_id, MODULE, text, target_type="task", target_id=task_id,
+                       date=task.date)
+
+def add_day_comment(s:Session, author_id:int, owner_id:int, date:str, text:str):
+    return add_comment(s, author_id, owner_id, MODULE, text, date=date)
+
+def list_task_comments(s:Session, viewer_id:int, task_id:int):
+    task = _get_task(s, task_id)
+    return list_comments(s, viewer_id, task.user_id, MODULE, target_type="task", target_id=task.id)
+
+def list_day_comments(s:Session, viewer_id:int, owner_id:int, date:str):
+    return list_comments(s, viewer_id, owner_id, MODULE, date=date)
