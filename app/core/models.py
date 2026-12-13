@@ -39,16 +39,16 @@ class Share(Base):
     grantee_id:Mapped[int] 
     permission:Mapped[str] = mapped_column(String(10))
 
-class Comments(Base):
+class Comment(Base):
     __tablename__ = "comments"
     id:Mapped[int] = mapped_column(primary_key=True)
-    autor_id:Mapped[int] = mapped_column(ForeignKey("users.id")) # owner could be an autor
+    author_id:Mapped[int] = mapped_column(ForeignKey("users.id")) # owner could be an autor
     owner_id:Mapped[int] = mapped_column(ForeignKey("users.id"))
     module:Mapped[str] = mapped_column(String(30))  # that module is commented
     target_type:Mapped[str | None] = mapped_column(String(30)) # ex. task
     target_id:Mapped[int | None]
     date:Mapped[str | None] = mapped_column(String(10)) #which day the comment is assigned to ex.2022-02-01
-    text:Mapped[str | None] = mapped_column(String(2000))
+    text:Mapped[str] = mapped_column(String(2000))
     created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)
 
         

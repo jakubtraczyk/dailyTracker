@@ -67,8 +67,10 @@ def respond_to_request(s:Session, adressee_id:int, friendship_id:int, accept:boo
         raise PermissionError("Tylko adresat może odpowiedzieć na zaproszenie")
     if accept:
         friendship.status = "accepted"
-        friendship.commit()
+        s.commit()
         return friendship
+    s.delete(friendship)
+    s.commit()
     return None
 
 def remove_friend(s:Session, user_id:int, other_id:int) -> None:
@@ -100,7 +102,7 @@ def block_user(s:Session, blocker_id:int, target_id:int) -> Friendship:
     return block
 
 def unblock_user(s:Session, blocker_id:int, target_id:int) -> None:
-    blocked = _find_friendship(blocker_id, target_id)
+    blocked = _find_friendship(s, blocker_id, target_id)
     if blocked is None or blocked.status != "blocked" or blocked.requester_id != blocker_id: #3rd checks if blocked user try to change relationship's status
         raise ValueError("Ta osoba nie jest przez Ciebie zablokowana")
     s.delete(blocked)
@@ -112,7 +114,7 @@ def list_friends(s:Session, user_id:int) -> list[User]:
                                                      Friendship.status == "accepted")).all()
 
     #ids - get ids from friendships that are not user_id
-    ids = [f.addressee_id if f.addressee_id == user_id else f.requester_id for f in friendships]
+    ids = [f.addressee_id if f.requester_id == user_id else f.requester_id for f in friendships]
     if not ids:
         return []
     return list(s.scalars(select(User).where(User.id.in_(ids)).order_by(User.username)))
@@ -146,7 +148,7 @@ def remove_from_group(s:Session, owner_id:int, group_id:int, user_id:int) -> Non
                                         GroupMember.user_id == user_id))
     s.commit()
 
-def remove_group(s:Session, owner_id:int, group_id:int) -> None:
+def delete_group(s:Session, owner_id:int, group_id:int) -> None:
     group = _owned_group(s, owner_id, group_id)
     s.execute(delete(GroupMember).where(GroupMember.group_id == group_id))
     s.execute(delete(Share).where(Share.grantee_type == "group", Share.grantee_id == group_id))
