@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, UTC
 from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -49,6 +49,6 @@ class Comment(Base):
     target_id:Mapped[int | None]
     date:Mapped[str | None] = mapped_column(String(10)) #which day the comment is assigned to ex.2022-02-01
     text:Mapped[str] = mapped_column(String(2000))
-    created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
 
         
