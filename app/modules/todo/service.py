@@ -5,10 +5,28 @@ from app.core.permissions import can_access
 from .models import Task
 from app.core.comments import add_comment, list_comments
 
+from datetime import datetime
+
 MODULE = "todo"
 
 class PermissionDenied(PermissionError):
     pass
+
+def _check_date(value:str) -> None:
+    try:
+        datetime.strptime(value, "%Y-%m-%d")
+    except ValueError:
+        raise ValueError("Data musi mieć format RRRR-MM-DD")
+
+def _check_time(value:str | None) -> None:
+    if value is None:
+        return
+    try:
+        if len(value) != 5:
+            raise ValueError
+        datetime.strptime(value, "%H:%M")
+    except ValueError:
+        raise ValueError("Godzina musi mieć format GG:MM, np. 08:30")
 
 def _get_task(s:Session, task_id:int) -> Task:
     task = s.get(Task, task_id)
@@ -27,6 +45,10 @@ def add_task(s: Session, user_id:int, date:str, title:str,
         raise ValueError("Podaj obie godziny albo żadnej")
     if time_from and time_to and time_from >= time_to:
         raise ValueError("Godzina początku musi być wcześniejsza niż końca")
+
+    _check_date(date)
+    _check_time(time_from)
+    _check_time(time_to)
 
     task = Task(user_id=user_id, date = date, title=title,
                 time_from=time_from, time_to=time_to, description=description)
